@@ -10725,6 +10725,17 @@
       const totalsRowLabel = activeMode === "regular" ? "REG TOTAL" : "PROJ REM";
       const totalMetrics = calculatePlayerMetrics(p);
       const totalFanPts = round2(totalMetrics.overall - totalMetrics.psv);
+
+      const floorCeilingProfile = getMockDraftFloorCeilingProfile(p);
+      const floorCeilingHtml = floorCeilingProfile.available
+        ? `<div style="display:flex;align-items:center;gap:12px;margin:0 0 7px;padding:6px 9px;background:#0f172a;border:1px solid #334155;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:10.5px;">
+            <span style="color:#94a3b8;font-weight:900;font-family:inherit;">HISTORICAL RANGE</span>
+            <span style="color:#fb7185;">FLOOR <b>${floorCeilingProfile.floor.toFixed(1)}</b></span>
+            <span style="color:#34d399;">MED <b>${floorCeilingProfile.median.toFixed(1)}</b></span>
+            <span style="color:#38bdf8;">CEIL <b>${floorCeilingProfile.ceiling.toFixed(1)}</b></span>
+            <span style="color:#64748b;font-size:9px;">${floorCeilingProfile.seasons} seasons</span>
+          </div>`
+        : "";
       const recentGames = Array.isArray(playerGameLogsDb[normalizePlayerKey(p.name)])
         ? playerGameLogsDb[normalizePlayerKey(p.name)].slice(0, 5)
         : [];
@@ -10775,6 +10786,7 @@
           <span style="font-size: 12px; font-weight: 800; color: #ffffff;">${p.name} <span style="color: #94a3b8; font-weight: 600;">(${p.pos || "-"})</span>${hasLogs ? ` <span style="margin-left:6px;padding:1px 6px;border-radius:4px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-size:9.5px;font-weight:800;">LAST ${recentGames.length}G</span>` : ""}</span>
           ${isClickable ? `<span style="font-size: 10px; font-weight: 700; color: #34d399;">Click name to load in Quick-Paste</span>` : ""}
         </div>
+        ${floorCeilingHtml}
         <table style="border-collapse: collapse; background: #020617; border: 1px solid #334155; border-radius: 6px; overflow: hidden;">
           <thead><tr style="border-bottom: 1px solid #334155;">${headerCells}</tr></thead>
           <tbody>
@@ -31124,6 +31136,17 @@ reasons.push(`Opponent roster prediction: Team ${predictedPositionThreat.teamIdx
       const rowsHtml = visibleSlice.map(({ p, m, vorp, aiScore, isBestFit }, idx) => {
         const inQueue = mockDraftState.queueIds.includes(p.id);
         const vorpColor = vorp >= 0 ? "#c084fc" : "#fb7185";
+
+        const floorCeilingProfile = getMockDraftFloorCeilingProfile(p);
+        const floorCeilingPillHtml = floorCeilingProfile.available
+          ? `<span title="Historical Floor / Median / Ceiling across ${floorCeilingProfile.seasons} qualifying seasons" style="margin-left:7px;padding:2px 6px;border-radius:4px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.3);font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:800;white-space:nowrap;">
+              <span style="color:#fb7185;">${floorCeilingProfile.floor.toFixed(1)}</span>
+              <span style="color:#64748b;"> / </span>
+              <span style="color:#34d399;">${floorCeilingProfile.median.toFixed(1)}</span>
+              <span style="color:#64748b;"> / </span>
+              <span style="color:#38bdf8;">${floorCeilingProfile.ceiling.toFixed(1)}</span>
+            </span>`
+          : "";
         const baseEst = isAuctionMode ? getAuctionEstimatedDollarValue(p) : 1;
         const adjEst = isAuctionMode ? Math.max(1, Math.round(baseEst * infMeta.mult)) : 1;
         const actionLabel = isAuctionMode ? `Nom $${openAmt} &bull; Est $${adjEst}` : "Draft";
@@ -31135,7 +31158,7 @@ reasons.push(`Opponent roster prediction: Team ${predictedPositionThreat.teamIdx
         const bestFitPillHtml = isBestFit
           ? `<span title="Suggested Pick: Top positional & ${mockDraftState.format === "9cat" ? "9-Cat category" : "Points VORP"} fit for your roster" style="margin-left: 7px; padding: 1px 6px; border-radius: 4px; background: rgba(253, 185, 39, 0.16); border: 1px solid #FDB927; color: #FDB927; font-size: 9px; font-weight: 900; letter-spacing: 0.03em; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center;">★ BEST FIT</span>`
           : "";
-        return `<tr><td class="mono text-center" style="color: #94a3b8; font-weight: 800;">#${idx + 1}</td><td style="font-weight: 700; color: #ffffff; white-space: nowrap;"><div style="display: inline-flex; align-items: center; max-width: 100%;">${buildColoredTeamTagHtml(p.team, false)}<span onmouseenter="showPlayerStatPopover(event, '${p.id}', false)" onmousemove="movePlayerStatPopover(event)" onmouseleave="hidePlayerStatPopover()" style="cursor: help; white-space: nowrap;">${p.name}</span>${bestFitPillHtml}</div></td><td class="text-center">${buildMockDraftPosBadgeHtml(p.pos, 56)}</td><td class="text-center mono" style="color: ${vorpColor}; font-weight: 700;">${vorp >= 0 ? "+" : ""}${vorp.toFixed(1)}</td><td class="text-center mono" style="color: #FDB927; font-weight: 800;">${m.overall.toFixed(1)}</td><td class="text-center mono" style="color: #34d399; font-weight: 800;">${aiScore.toFixed(1)}</td><td class="text-right" style="white-space: nowrap;"><button type="button" onclick="toggleMockDraftQueue('${p.id}', event)" class="btn" style="width: 72px; height: 24px; padding: 0; font-size: 10.5px; margin-right: 5px; border-color: ${inQueue ? "#38bdf8" : "#334155"}; color: ${inQueue ? "#38bdf8" : "#cbd5e1"}; display: inline-flex; align-items: center; justify-content: center;">${inQueue ? "✓ Queued" : "+ Queue"}</button><button type="button" title="${actionTitle}" ${canActNow ? "" : "disabled"} onclick="${actionCall}" class="btn btn-amber" style="width: ${actionWidth}; height: 24px; padding: 0 6px; font-size: 10.5px; display: inline-flex; align-items: center; justify-content: center; opacity: ${canActNow ? "1" : "0.4"}; cursor: ${canActNow ? "pointer" : "not-allowed"};">${actionLabel}</button></td></tr>`;
+        return `<tr><td class="mono text-center" style="color: #94a3b8; font-weight: 800;">#${idx + 1}</td><td style="font-weight: 700; color: #ffffff; white-space: nowrap;"><div style="display: inline-flex; align-items: center; max-width: 100%;">${buildColoredTeamTagHtml(p.team, false)}<span onmouseenter="showPlayerStatPopover(event, '${p.id}', false)" onmousemove="movePlayerStatPopover(event)" onmouseleave="hidePlayerStatPopover()" style="cursor: help; white-space: nowrap;">${p.name}</span>${floorCeilingPillHtml}${bestFitPillHtml}</div></td><td class="text-center">${buildMockDraftPosBadgeHtml(p.pos, 56)}</td><td class="text-center mono" style="color: ${vorpColor}; font-weight: 700;">${vorp >= 0 ? "+" : ""}${vorp.toFixed(1)}</td><td class="text-center mono" style="color: #FDB927; font-weight: 800;">${m.overall.toFixed(1)}</td><td class="text-center mono" style="color: #34d399; font-weight: 800;">${aiScore.toFixed(1)}</td><td class="text-right" style="white-space: nowrap;"><button type="button" onclick="toggleMockDraftQueue('${p.id}', event)" class="btn" style="width: 72px; height: 24px; padding: 0; font-size: 10.5px; margin-right: 5px; border-color: ${inQueue ? "#38bdf8" : "#334155"}; color: ${inQueue ? "#38bdf8" : "#cbd5e1"}; display: inline-flex; align-items: center; justify-content: center;">${inQueue ? "✓ Queued" : "+ Queue"}</button><button type="button" title="${actionTitle}" ${canActNow ? "" : "disabled"} onclick="${actionCall}" class="btn btn-amber" style="width: ${actionWidth}; height: 24px; padding: 0 6px; font-size: 10.5px; display: inline-flex; align-items: center; justify-content: center; opacity: ${canActNow ? "1" : "0.4"}; cursor: ${canActNow ? "pointer" : "not-allowed"};">${actionLabel}</button></td></tr>`;
       }).join("");
 
       const rem = filtered.length - visibleSlice.length;
