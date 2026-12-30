@@ -28409,27 +28409,6 @@ function changeMockDraftAvailabilityCheckpoint(direction) {
       executeMockDraftPick(chosen.p.id, true);
     }
 
-    function getMockDraftOpponentRosterPrediction(playerObj, opponentCtx) {
-      const depth = opponentCtx?.depth || {};
-      const gaps = {
-        G: Math.max(0, 3 - (Number(depth.guardTotal) || 0)),
-        F: Math.max(0, 3 - (Number(depth.forwardTotal) || 0)),
-        C: Math.max(0, 2 - (Number(depth.centerTotal) || 0))
-      };
-      const positions = sanitizePositionString(playerObj?.pos).split(",").filter(Boolean);
-      const eligibleGaps = [];
-      if (positions.some(pos => pos === "PG" || pos === "SG")) eligibleGaps.push({ position: "G", gap: gaps.G });
-      if (positions.some(pos => pos === "SF" || pos === "PF")) eligibleGaps.push({ position: "F", gap: gaps.F });
-      if (positions.includes("C")) eligibleGaps.push({ position: "C", gap: gaps.C });
-      eligibleGaps.sort((a, b) => b.gap - a.gap);
-      const target = eligibleGaps[0] || { position: "", gap: 0 };
-      return {
-        position: target.position,
-        gap: target.gap,
-        bonus: Math.min(24, target.gap * 8)
-      };
-    }
-
     function estimateMockDraftPlayerSurvival(candidate, teamIdx, rankedList, picksUntilNextWrap) {
       if (!candidate || !candidate.p || !Array.isArray(rankedList)) {
         return { survivalPct: 100, threats: [] };
@@ -28484,20 +28463,15 @@ function changeMockDraftAvailabilityCheckpoint(direction) {
           contextCache.set(opponentIdx, opponentCtx);
         }
 
-        const scored = alternatives.map(player => {
-          const rosterPrediction = getMockDraftOpponentRosterPrediction(player, opponentCtx);
-          return {
-            id: player.id,
-            score: scorePlayerForMockDraft(
-              player,
-              opponentIdx,
-              mockDraftState.format,
-              opponentCtx
-            ) + rosterPrediction.bonus,
-            predictedPosition: rosterPrediction.position,
-            predictedGap: rosterPrediction.gap
-          };
-        });
+        const scored = alternatives.map(player => ({
+          id: player.id,
+          score: scorePlayerForMockDraft(
+            player,
+            opponentIdx,
+            mockDraftState.format,
+            opponentCtx
+          )
+        }));
 
         const candidateScore = scored.find(x => x.id === candidateId)?.score;
         if (!Number.isFinite(candidateScore)) continue;
